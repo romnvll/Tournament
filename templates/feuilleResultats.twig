@@ -1,0 +1,103 @@
+{# ------------------------------------------------------------------
+   feuilleResultats.twig
+   Gabarit de la "Feuille Résultats des Rencontres" (modèle Comité
+   Seine Maritime FFHandball), UNE FEUILLE PAR CATÉGORIE, rendu en
+   HTML puis converti en PDF par genererFeuilleResultatsPDF.php via
+   TCPDF (un <pagebreak/> sépare chaque catégorie).
+
+   Variables attendues :
+     tournoi             : tableau associatif (issu de tournoiDao::getTournoiById)
+     lieu                : chaîne (adresse du gymnase rattaché, ou vide)
+     categories          : tableau de
+                             ['nom', 'clubsParticipants', 'terrains' => [['nom','lignes'=>12 lignes]]]
+     jeunesArbitres      : tableau de ['nom','club_nom'] déjà enregistrés (nom non vide, filtré en PHP)
+     lignesArbitresVides : nombre de lignes vierges à ajouter sous les arbitres connus
+   ------------------------------------------------------------------ #}
+
+{% for categorie in categories %}
+  <table cellpadding="4" cellspacing="0" style="border-collapse:collapse;" width="100%">
+    <tr>
+      <td width="50%" style="border:1px solid #000;">
+        <b>Date :</b> {{ tournoi.dateDebut|date('d/m/Y') }} &nbsp;&nbsp;
+        <b>Lieu :</b> {{ lieu is not empty ? lieu : '..................................' }}
+      </td>
+      <td width="50%" style="border:1px solid #000;">
+        <b>Club Organisateur :</b> {{ tournoi.nom_club|default('') }}
+      </td>
+    </tr>
+    <tr>
+      <td colspan="2" style="border:1px solid #000;">
+        <b>Clubs Participants :</b>
+        {% for club in categorie.clubsParticipants %}{{ club }}{% if not loop.last %}, {% endif %}{% endfor %}
+      </td>
+    </tr>
+  </table>
+
+  <h2 style="text-align:center;">
+    {{ tournoi.nom }} — Catégorie {{ categorie.nom }} — Résultats des rencontres ({{ tournoi.dateDebut|date('Y') }})
+  </h2>
+
+  {% for terrain in categorie.terrains %}
+    <h3 style="background-color:#1b3a4b; color:#ffffff; padding:3px;">{{ terrain.nom }}</h3>
+    <table cellpadding="3" cellspacing="0" style="border-collapse:collapse;" width="100%">
+      <thead>
+        <tr style="background-color:#d9d9d9; font-weight:bold;">
+          <td width="6%"  style="border:1px solid #000;" align="center">Match</td>
+          <td width="37%" style="border:1px solid #000;" align="center">Équipe</td>
+          <td width="37%" style="border:1px solid #000;" align="center">Équipe</td>
+          <td width="20%" style="border:1px solid #000;" align="center">Score</td>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ligne in terrain.lignes %}
+          <tr>
+            <td style="border:1px solid #000;" align="center">{{ loop.index }}</td>
+            <td style="border:1px solid #000;">{{ ligne.equipe1 }}</td>
+            <td style="border:1px solid #000;">{{ ligne.equipe2 }}</td>
+            <td style="border:1px solid #000;" align="center">
+              {{ ligne.score != '' ? ligne.score : '-' }}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <br/>
+  {% else %}
+    <p><i>Aucune rencontre planifiée pour cette catégorie pour le moment.</i></p>
+  {% endfor %}
+
+  <h3>Jeunes Arbitres</h3>
+  <table cellpadding="4" cellspacing="0" style="border-collapse:collapse;" width="100%">
+    <thead>
+      <tr style="background-color:#1b3a4b; color:#ffffff; font-weight:bold;">
+        <td width="25%" style="border:1px solid #000;">Nom</td>
+        <td width="25%" style="border:1px solid #000;">Prénom</td>
+        <td width="25%" style="border:1px solid #000;">Date de Naissance</td>
+        <td width="25%" style="border:1px solid #000;">Club</td>
+      </tr>
+    </thead>
+    <tbody>
+      {% for arbitre in jeunesArbitres %}
+        <tr>
+          <td style="border:1px solid #000;">{{ arbitre.nom }}</td>
+          <td style="border:1px solid #000;">&nbsp;</td>
+          <td style="border:1px solid #000;">&nbsp;</td>
+          <td style="border:1px solid #000;">{{ arbitre.club_nom }}</td>
+        </tr>
+      {% endfor %}
+      {% for i in 1..lignesArbitresVides %}
+        <tr>
+          <td style="border:1px solid #000;">&nbsp;</td>
+          <td style="border:1px solid #000;">&nbsp;</td>
+          <td style="border:1px solid #000;">&nbsp;</td>
+          <td style="border:1px solid #000;">&nbsp;</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <br/>
+  <p style="background-color:#ffff00;"><b>À retourner au Comité après le plateau par le club organisateur.</b></p>
+
+  {% if not loop.last %}<br pagebreak="true" />{% endif %}
+{% endfor %}
