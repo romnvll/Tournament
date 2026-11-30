@@ -451,6 +451,8 @@
         top: 10px;
         left: 10px;
     }
+ 
+
 }
 
     .bell-button:active { transform: scale(0.94); }
@@ -978,6 +980,8 @@
                 overflow-x: auto;
                 -webkit-overflow-scrolling: touch;
             }
+            .match-countdown { font-size: 0.7rem; padding: 4px 8px; gap: 4px; }
+    .match-countdown .countdown-label { display: none; } /* garde juste ⏳ 02:21 */
             .footer-links { gap: 5px; }
             .footer-actions { gap: 5px; }
             .footer-link, .footer-btn { padding: 6px 10px; font-size: 12px; gap: 5px; }
@@ -1688,6 +1692,7 @@
                                             <i class="fas fa-clock"></i>
                                             {{ equipe.creneau_nom|slice(0, -3) }}
                                         </div>
+                                     
                                         {% if infoTournoiEnCours['gestionTempsChangement'] == 1 and infoTournoiEnCours['afficherCountdownCoach'] == 1 %}
 
                                             {% if equipe.isTerminated == 2 %}
