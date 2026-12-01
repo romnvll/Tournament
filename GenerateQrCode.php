@@ -538,17 +538,80 @@ $tournoiNom    = htmlspecialchars($tournoi['nom']);
         }
 
 
+        /* ====== ENTÊTE ====== */
+
+        .print-header {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            gap: 16px;
+            padding: 14px 24px;
+            margin-bottom: 8px;
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 3px 6px rgba(0, 0, 0, 0.1);
+            border-bottom: 4px solid;
+            border-image: linear-gradient(90deg, var(--degrade-debut), var(--degrade-fin)) 1;
+        }
+
+        .entete-marque { justify-self: start; }
+        .entete-marque img { height: 52px; display: block; }
+
+        .entete-titre h1 {
+            margin: 0;
+            font-size: 2rem;
+            font-weight: 800;
+            line-height: 1.15;
+            color: var(--degrade-debut);
+            background: linear-gradient(90deg, var(--degrade-debut), var(--degrade-fin));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .entete-date {
+            display: inline-block;
+            margin-top: 6px;
+            padding: 2px 14px;
+            border-radius: 20px;
+            background: #f1f3f5;
+            color: #495057;
+            font-weight: 600;
+        }
+
+        .entete-organisateur {
+            justify-self: end;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-align: right;
+            line-height: 1.2;
+        }
+
+        .entete-organisateur small {
+            display: block;
+            color: #868e96;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            font-size: 0.65rem;
+        }
+
+        .entete-organisateur strong { color: #343a40; }
+
+        .entete-organisateur img { height: 52px; max-width: 90px; object-fit: contain; }
+
+
         /* ====== IMPRESSION ====== */
 
         @media print {
 
             @page {
                 size: A4 landscape;
-                margin: 10mm;
+                margin: 5mm;
             }
 
             body {
-                zoom: 85%;
+                background: #fff;
                 -webkit-print-color-adjust: exact;
                 print-color-adjust: exact;
             }
@@ -557,35 +620,126 @@ $tournoiNom    = htmlspecialchars($tournoi['nom']);
                 display: none !important;
             }
 
-            .container {
+            .container-fluid {
                 margin: 0;
                 padding: 0;
                 max-width: 100%;
             }
 
-            .card {
+            .print-header {
+                padding: 2mm 6mm;
+                margin-bottom: 2mm;
                 box-shadow: none;
-                border: 1px solid #ccc;
-                padding: 5px !important;
-                margin: 3px !important;
             }
 
-            /* Sponsors compactés */
+            .entete-marque img,
+            .entete-organisateur img {
+                height: 13mm;
+            }
+
+            .entete-titre h1 {
+                font-size: 20pt;
+            }
+
+            .entete-date {
+                margin-top: 1mm;
+                padding: 0 4mm;
+                font-size: 10pt;
+            }
+
+            .entete-organisateur {
+                font-size: 9pt;
+            }
+
+            .print-tournoi {
+                margin: 0 !important;
+            }
+
+            .print-tournoi > div {
+                width: 100%;
+                max-width: none;
+                padding: 0;
+            }
+
+            .print-tournoi .card {
+                box-shadow: none;
+                border: 0;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+
+            .print-clubs {
+                width: 15mm;
+                min-width: 15mm !important;
+                height: 155mm !important;
+                margin: 0 2mm !important;
+            }
+
+            .print-clubs img {
+                max-width: 100% !important;
+                min-height: 0;
+                flex-shrink: 1;
+            }
+
+            .print-qr-tournoi {
+                width: 155mm;
+                height: 155mm;
+            }
+
+            .has-sponsors .print-qr-tournoi {
+                width: 92mm;
+                height: 92mm;
+            }
+
+            .has-sponsors .print-clubs {
+                height: 92mm !important;
+            }
+
+            .print-tournoi p {
+                margin: 2mm 0 0 !important;
+                line-height: 1.2;
+            }
+
+            .print-sponsors {
+                margin: 2mm 0 0 !important;
+                padding: 0;
+            }
+
+            .print-sponsors > h3 {
+                margin: 0 0 1mm !important;
+                font-size: 11pt;
+            }
+
             .sponsors {
                 display: flex !important;
                 flex-wrap: wrap !important;
                 justify-content: center !important;
-                gap: 6px !important;
+                align-items: stretch;
+                gap: 2mm !important;
             }
 
             .sponsors img {
-                max-height: 60px !important;
+                max-width: 100%;
+                max-height: 9mm !important;
                 object-fit: contain;
             }
 
-            /* QR codes des sponsors : assez grands pour être scannés */
+            .sponsors .card > img,
+            .sponsors .card > .sponsor-sans-logo {
+                width: 100%;
+                height: 9mm;
+                margin: 0 !important;
+            }
+
+            .sponsors .card > .sponsor-sans-logo {
+                font-size: 12pt !important;
+                line-height: 9mm;
+            }
+
             .sponsors .qr-sponsor .qr-image {
-                max-height: 100px !important;
+                width: 28mm;
+                height: 28mm;
+                max-height: none !important;
             }
 
             .sponsors .qr-sponsor .qr-logo {
@@ -599,10 +753,23 @@ $tournoiNom    = htmlspecialchars($tournoi['nom']);
             }
 
             .sponsors .card {
-                max-width: 150px;
-                padding: 3px !important;
-                margin: 2px !important;
-                font-size: 0.7rem;
+                flex: 0 0 calc(var(--largeur-sponsor) - 2mm);
+                min-width: 0;
+                max-width: 68mm;
+                box-shadow: none;
+                padding: 1mm !important;
+                margin: 0 !important;
+                font-size: 8pt;
+                overflow-wrap: anywhere;
+                break-inside: avoid;
+            }
+
+            .sponsors .card-text {
+                flex-grow: 1;
+            }
+
+            .sponsors h5 {
+                font-size: 10pt;
             }
         }
 
@@ -620,42 +787,37 @@ $tournoiNom    = htmlspecialchars($tournoi['nom']);
     </button>
 
 
-    <img src="logos/Logo.png"
-         alt="Logo Brackito"
-         style="height:60px;"
-         class="me-3 rounded shadow-sm">
+    <header class="print-header"
+            style="--degrade-debut: <?= $couleurDebut ?>; --degrade-fin: <?= $couleurFin ?>;">
 
+        <div class="entete-marque">
+            <img src="logos/Logo.png" alt="Logo Brackito">
+        </div>
 
-    <p class="mb-0 text-dark fw-semibold fst-italic">
+        <div class="entete-titre">
+            <h1><?= $tournoiNom ?></h1>
+            <span class="entete-date">
+                <i class="fas fa-calendar-day me-1"></i>
+                <?= $dateFormatted ?>
+            </span>
+        </div>
 
-        Tournoi organisé par
-        <?= htmlspecialchars($nomClub) ?>
+        <div class="entete-organisateur">
+            <div>
+                <small>Organisé par</small>
+                <strong><?= htmlspecialchars($nomClub) ?></strong>
+            </div>
 
-        <?php if (!empty($logoClub)) : ?>
-            <img src="<?= htmlspecialchars($logoClub) ?>"
-                 alt="Logo club"
-                 style="height:30px; object-fit:contain;"
-                 class="ms-2 rounded shadow-sm">
-        <?php endif; ?>
+            <?php if (!empty($logoClub)) : ?>
+                <img src="<?= htmlspecialchars($logoClub) ?>" alt="Logo club">
+            <?php endif; ?>
+        </div>
 
-    </p>
+    </header>
 
+    <div class="print-content<?= !empty($sponsors) && $tournoi['gestionPartenaires'] == 1 ? ' has-sponsors' : '' ?>">
 
-    <p class="text-primary fw-bold fs-4 mt-3">
-
-        <i class="fas fa-trophy me-2"></i>
-        <?= $tournoiNom ?>
-
-        <br>
-
-        <span class="fs-5 text-secondary">
-            📅 <?= $dateFormatted ?>
-        </span>
-
-    </p>
-
-
-    <div class="row mt-4 align-items-center justify-content-center">
+    <div class="row mt-4 align-items-center justify-content-center print-tournoi">
 
         <div class="col-md-8">
 
@@ -664,7 +826,7 @@ $tournoiNom    = htmlspecialchars($tournoi['nom']);
                 <div class="d-flex justify-content-center align-items-center">
 
                     <!-- COLONNE GAUCHE : clubs participants -->
-                    <div class="d-flex flex-column align-items-center justify-content-around me-3"
+                    <div class="d-flex flex-column align-items-center justify-content-around me-3 print-clubs"
                          style="height:350px; min-width:80px;">
 
                         <?php foreach ($clubsLeft as $club): ?>
@@ -686,6 +848,7 @@ $tournoiNom    = htmlspecialchars($tournoi['nom']);
 
                             <img src="<?= htmlspecialchars($qrcode) ?>"
                                  alt="QR Code"
+                                 class="print-qr-tournoi"
                                  width="350"
                                  height="350"
                                  style="display:block;">
@@ -709,7 +872,7 @@ $tournoiNom    = htmlspecialchars($tournoi['nom']);
 
 
                     <!-- COLONNE DROITE : clubs participants -->
-                    <div class="d-flex flex-column align-items-center justify-content-around ms-3"
+                    <div class="d-flex flex-column align-items-center justify-content-around ms-3 print-clubs"
                          style="height:350px; min-width:80px;">
 
                         <?php foreach ($clubsRight as $club): ?>
@@ -741,14 +904,15 @@ $tournoiNom    = htmlspecialchars($tournoi['nom']);
 
     <?php if (!empty($sponsors) && $tournoi['gestionPartenaires'] == 1) : ?>
 
-        <div class="row mt-1">
+        <div class="row mt-1 print-sponsors">
 
             <h3 class="text-center mb-1">
                 <i class="fas fa-handshake me-2"></i>
                 <?= count($sponsors) === 1 ? 'Notre sponsor' : 'Nos sponsors' ?>
             </h3>
 
-            <div class="sponsors d-flex flex-wrap justify-content-center gap-4">
+            <div class="sponsors d-flex flex-wrap justify-content-center gap-4"
+                 style="--largeur-sponsor: <?= 100 / min(count($sponsors), 8) ?>%;">
 
                 <?php foreach ($sponsors as $sponsor) : ?>
 
@@ -759,7 +923,7 @@ $tournoiNom    = htmlspecialchars($tournoi['nom']);
                                  alt="<?= htmlspecialchars($sponsor['nom']) ?>"
                                  style="max-height:60px; object-fit:contain;">
                         <?php else : ?>
-                            <div class="mb-1 text-muted" style="font-size: 2rem;">
+                            <div class="mb-1 text-muted sponsor-sans-logo" style="font-size: 2rem;">
                                 <i class="fas fa-image-slash"></i>
                             </div>
                         <?php endif; ?>
@@ -850,6 +1014,8 @@ $tournoiNom    = htmlspecialchars($tournoi['nom']);
         </div>
 
     <?php endif; ?>
+
+    </div>
 
 </div>
 

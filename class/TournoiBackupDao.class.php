@@ -235,26 +235,26 @@ class TournoiBackupDao
 
     // --- Tables partagées (réutilisées si une correspondance existe déjà) ---
 
-    private function restaurerClubs(array $clubs, int $utilisateurId): array
-    {
-        $map = [];
-        foreach ($clubs as $c) {
-            $existant = $this->fetchOne(
-                'SELECT id FROM Clubs WHERE nom = ? AND utilisateur_id = ?',
-                [$c['nom'], $utilisateurId]
-            );
-            if ($existant) {
-                $map[$c['id']] = $existant['id'];
-                continue;
-            }
-            $stmt = $this->connexion->prepare(
-                'INSERT INTO Clubs (nom, logo, type_sport_id, utilisateur_id) VALUES (?, ?, ?, ?)'
-            );
-            $stmt->execute([$c['nom'], $c['logo'] ?? 'logos/default.png', $c['type_sport_id'] ?? 1, $utilisateurId]);
-            $map[$c['id']] = (int) $this->connexion->lastInsertId();
+   private function restaurerClubs(array $clubs, int $utilisateurId): array
+{
+    $map = [];
+    foreach ($clubs as $c) {
+        $existant = $this->fetchOne(
+            'SELECT id FROM Clubs WHERE nom = ?',
+            [$c['nom']]
+        );
+        if ($existant) {
+            $map[$c['id']] = $existant['id'];
+            continue;
         }
-        return $map;
+        $stmt = $this->connexion->prepare(
+            'INSERT INTO Clubs (nom, logo, type_sport_id, utilisateur_id) VALUES (?, ?, ?, ?)'
+        );
+        $stmt->execute([$c['nom'], $c['logo'] ?? 'logos/default.png', $c['type_sport_id'] ?? 1, $utilisateurId]);
+        $map[$c['id']] = (int) $this->connexion->lastInsertId();
     }
+    return $map;
+}
 
     private function restaurerCategories(array $categories, int $utilisateurId): array
     {
