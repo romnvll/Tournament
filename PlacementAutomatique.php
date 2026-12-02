@@ -63,7 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'sauve
     }
 
     // Sauvegarde des contraintes terrains
-   
+
         $contraintesTerrain = [];
 
         // On enregistre TOUTES les catégories, même celles sans terrain coché (tableau vide = non placée)
@@ -154,11 +154,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'place
             }
         }
 
-        
+
         // Recharger avec uniquement le premier créneau
         $listCreneaux = $creneauxDao->afficherCreneaux($idTournoi);
 
-        
+        // Index de chaque créneau dans la liste (sert à comparer leur ordre chronologique)
+        $creneauIndexParId = array_flip(array_column($listCreneaux, 'creneau_id'));
+        // Dernier index de créneau utilisé par une rencontre NON phase-finale, par catégorie
+        // → sert à interdire aux rencontres de type 3 d'être placées avant la fin du type 1 de leur catégorie
+        $maxCreneauIndexParCategorie = [];
 
         $planificationsRestantes = $planificationDao->afficherPlanifications($idTournoi);
 
@@ -217,6 +221,16 @@ foreach ($listCreneaux as $cr) {
                     }
                     $estPF = (!empty($p['phase_finale_id'])) || (int)($p['type_rencontre_id'] ?? 0) === 3;
                     if ($estPF) $phaseFinaleByCreneau[$cid] = true;
+
+                    // Si c'est une rencontre normale (pas phase finale), on retient l'index
+                    // de son créneau comme "plancher" pour sa catégorie
+                    if (!$estPF && !empty($p['equipe1_categorie_id']) && isset($creneauIndexParId[$cid])) {
+                        $catP = (int)$p['equipe1_categorie_id'];
+                        $maxCreneauIndexParCategorie[$catP] = max(
+                            $maxCreneauIndexParCategorie[$catP] ?? -1,
+                            $creneauIndexParId[$cid]
+                        );
+                    }
                 }
             }
 
@@ -245,6 +259,7 @@ foreach ($listCreneaux as $cr) {
                 $heureFormatee = substr($nom, 0, 5);
                 $creneauxDao->ajouterCreneau($heureFormatee, $idTournoi);
                 $listCreneaux = $creneauxDao->afficherCreneaux($idTournoi);
+                $creneauIndexParId = array_flip(array_column($listCreneaux, 'creneau_id'));
                 $newCreneau   = end($listCreneaux);
                 $cid          = $newCreneau['creneau_id'];
 
@@ -266,7 +281,7 @@ foreach ($listCreneaux as $cr) {
 
         $lastCreneau  = $listCreneaux[array_key_last($listCreneaux)];
         $pasHoraire = (int)($tournoiInfo['pasHoraire'] + ($tournoiInfo['tempsChangementMinutes'] ?? 30));        $uneCategorie = !empty($contraintesTerrain['une_categorie_par_creneau']);
-        
+
         // ── 5. Placer chaque rencontre ───────────────────────────────────────
         foreach ($rencontresAP as $rencontre) {
             $placed = false;
@@ -294,6 +309,14 @@ foreach ($listCreneaux as $cr) {
                 if ($eq1 && in_array($eq1, $equipesByCreneau[$cid] ?? [], true)) continue;
                 if ($eq2 && in_array($eq2, $equipesByCreneau[$cid] ?? [], true)) continue;
                 if ($arb && in_array($arb, $arbitresByCreneau[$cid] ?? [], true)) continue;
+
+                // Une rencontre de type 3 (phase finale) ne peut jamais être placée sur un
+                // créneau antérieur ou égal au dernier créneau utilisé par une rencontre
+                // normale (type 1) de la MÊME catégorie.
+                if ($estPhaseFinale && $catId !== null) {
+                    $dernierIndexNonFinale = $maxCreneauIndexParCategorie[$catId] ?? -1;
+                    if ($ci <= $dernierIndexNonFinale) continue;
+                }
 
                 if ($uneCategorie) {
                         if ($categorieByCreneau[$cid] !== null && $categorieByCreneau[$cid] !== $catId) continue;
@@ -325,6 +348,14 @@ foreach ($listCreneaux as $cr) {
                     $tourByCreneau[$cid]      = $tourRencontre; // ← ajouter
                     $phaseFinaleByCreneau[$cid]  = $estPhaseFinale; // ← ajouter
                     $rencontresByCreneau[$cid][$catId] = ($rencontresByCreneau[$cid][$catId] ?? 0) + 1;
+
+                    // Si rencontre normale, on avance le "plancher" pour cette catégorie :
+                    // plus aucune rencontre de type 3 de cette catégorie ne pourra être placée
+                    // avant ou sur ce créneau.
+                    if (!$estPhaseFinale && $catId !== null) {
+                        $maxCreneauIndexParCategorie[$catId] = max($maxCreneauIndexParCategorie[$catId] ?? -1, $ci);
+                    }
+
                     if ($eq1) $equipesByCreneau[$cid][]  = $eq1;
                     if ($eq2) $equipesByCreneau[$cid][]  = $eq2;
                     if ($arb) $arbitresByCreneau[$cid][] = $arb;
@@ -342,6 +373,7 @@ foreach ($listCreneaux as $cr) {
 
                 $creneauxDao->ajouterCreneau($nouvelleHeure, $idTournoi);
                 $listCreneaux = $creneauxDao->afficherCreneaux($idTournoi);
+                $creneauIndexParId = array_flip(array_column($listCreneaux, 'creneau_id'));
                 $newCreneau   = end($listCreneaux);
                 $lastCreneau  = $newCreneau;
                 $newCid       = $newCreneau['creneau_id'];
@@ -372,6 +404,16 @@ foreach ($listCreneaux as $cr) {
                 $tourByCreneau[$newCid]      = $tourRencontre;
                 $phaseFinaleByCreneau[$newCid] = $estPhaseFinale; // ← ajouter
                 $rencontresByCreneau[$newCid][$catId] = 1;
+
+                // Le nouveau créneau est forcément le plus tardif de la liste :
+                // s'il s'agit d'une rencontre normale, on avance aussi le plancher ici.
+                if (!$estPhaseFinale && $catId !== null) {
+                    $maxCreneauIndexParCategorie[$catId] = max(
+                        $maxCreneauIndexParCategorie[$catId] ?? -1,
+                        array_key_last($listCreneaux)
+                    );
+                }
+
                 if ($eq1) $equipesByCreneau[$newCid][]  = $eq1;
                 if ($eq2) $equipesByCreneau[$newCid][]  = $eq2;
                 if ($arb) $arbitresByCreneau[$newCid][] = $arb;

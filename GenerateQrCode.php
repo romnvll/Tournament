@@ -830,6 +830,9 @@ $tournoiNom    = htmlspecialchars($tournoi['nom']);
                          style="height:350px; min-width:80px;">
 
                         <?php foreach ($clubsLeft as $club): ?>
+                            <?php if (htmlspecialchars($club['nom']) == "Exempt") {
+                                continue; // Skip the "Exempt" club
+                            } ?>
                             <img src="<?= htmlspecialchars($club['logo']) ?>"
                                  alt="<?= htmlspecialchars($club['nom']) ?>"
                                  title="<?= htmlspecialchars($club['nom']) ?>"
@@ -876,6 +879,9 @@ $tournoiNom    = htmlspecialchars($tournoi['nom']);
                          style="height:350px; min-width:80px;">
 
                         <?php foreach ($clubsRight as $club): ?>
+                            <?php if (htmlspecialchars($club['nom']) == "Exempt") {
+                                continue; // Skip the "Exempt" club
+                            } ?>
                             <img src="<?= htmlspecialchars($club['logo']) ?>"
                                  alt="<?= htmlspecialchars($club['nom']) ?>"
                                  title="<?= htmlspecialchars($club['nom']) ?>"
