@@ -379,6 +379,7 @@ CREATE TABLE `Tournois` (
   `gestionPartenaires` int(1) NOT NULL DEFAULT 0,
   `gestionTables` int(1) NOT NULL DEFAULT 0,
   `gestionArbitres` int(11) NOT NULL DEFAULT 0,
+  `gestionFeuillesMatch` tinyint(1) NOT NULL DEFAULT 0,
   `gestionVoix` int(1) NOT NULL DEFAULT 0,
   `isClassement` int(11) DEFAULT NULL,
   `isVisible` int(1) NOT NULL DEFAULT 1,
@@ -435,6 +436,61 @@ CREATE TABLE `Utilisateurs` (
   UNIQUE KEY `email` (`email`)
 ) ENGINE=InnoDB AUTO_INCREMENT=20 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+DROP TABLE IF EXISTS `AccesFeuilleMatchClub`;
+DROP TABLE IF EXISTS `FeuillesMatchClub`;
+DROP TABLE IF EXISTS `AccesFeuilleMatch`;
+DROP TABLE IF EXISTS `FeuillesMatch`;
+CREATE TABLE `FeuillesMatch` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `tournoi_id` int(11) NOT NULL,
+  `club_id` int(11) NOT NULL,
+  `categorie_id` int(11) NOT NULL,
+  `contenu` longtext NOT NULL,
+  `revision` int(11) NOT NULL DEFAULT 0,
+  `modifie_le` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `feuille_unique` (`tournoi_id`,`club_id`,`categorie_id`),
+  FOREIGN KEY (`tournoi_id`) REFERENCES `Tournois` (`id`) ON DELETE CASCADE,
+  FOREIGN KEY (`club_id`) REFERENCES `Clubs` (`id`) ON DELETE CASCADE,
+  FOREIGN KEY (`categorie_id`) REFERENCES `Categorie` (`id_categorie`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE `AccesFeuilleMatch` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `feuille_id` int(11) NOT NULL,
+  `nom` varchar(120) NOT NULL,
+  `email` varchar(254) NOT NULL,
+  `token_hash` char(64) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  `envoye_le` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `acces_token` (`token_hash`),
+  FOREIGN KEY (`feuille_id`) REFERENCES `FeuillesMatch` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE `FeuillesMatchClub` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `tournoi_id` int(11) NOT NULL,
+  `club_id` int(11) NOT NULL,
+  `contenu` longtext NOT NULL,
+  `revision` int(11) NOT NULL DEFAULT 0,
+  `modifie_le` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `feuille_club_unique` (`tournoi_id`,`club_id`),
+  FOREIGN KEY (`tournoi_id`) REFERENCES `Tournois` (`id`) ON DELETE CASCADE,
+  FOREIGN KEY (`club_id`) REFERENCES `Clubs` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE `AccesFeuilleMatchClub` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `feuille_id` int(11) NOT NULL,
+  `nom` varchar(120) NOT NULL,
+  `email` varchar(254) NOT NULL,
+  `ancien_acces_id` int(11) DEFAULT NULL,
+  `token_hash` char(64) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  `envoye_le` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `acces_club_token` (`token_hash`),
+  UNIQUE KEY `ancien_acces_unique` (`ancien_acces_id`),
+  FOREIGN KEY (`feuille_id`) REFERENCES `FeuillesMatchClub` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;

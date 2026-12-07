@@ -25,6 +25,12 @@ require 'class/PersonneTableDao.class.php';
 require 'Lang/lang.php';
 require 'class/gymnaseDao.class.php';
 
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_start();
+}
+if (empty($_SESSION['feuille_admin_csrf'])) {
+    $_SESSION['feuille_admin_csrf'] = bin2hex(random_bytes(32));
+}
 $tournoiDao = new tournoiDao();
 if (
     $userData['role'] !== 'admin' &&
@@ -83,5 +89,6 @@ echo $template->render([
 'tab'=>$_GET['tab'] ?? null,
 'gymnases' => $gymnaseDao->getGymnasesByUser($userData['id']),
 'gymnaseActuel' => $tournoiDao->getTournoiById($_GET['idTournoi'])['gymnase_id'] ?? null,
+'feuilleCsrf' => $_SESSION['feuille_admin_csrf'],
 
 ]);

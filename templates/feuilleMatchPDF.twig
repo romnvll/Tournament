@@ -1,0 +1,26 @@
+<h1 style="text-align:center;">{{ categorie }} — Feuille de match</h1>
+<!--
+{% if categorieMini %}<p><b>Catégorie :</b> {{ niveauMini }}</p>{% endif %}
+-->
+<table cellpadding="5" border="1">
+    <tr><td><b>Tournoi :</b> {{ feuille.tournoi }}</td><td><b>Date :</b> {{ feuille.dateDebut|date('d/m/Y') }}</td></tr>
+    <tr><td><b>Lieu :</b> {{ contenu.lieu|default('') }}</td><td><b>Organisateur :</b> {{ contenu.organisateur|default('') }}</td></tr>
+    <tr><td><b>Club :</b> {{ feuille.club }} &nbsp; <b>Numéro :</b> {{ contenu.numero_club|default('') }}</td>
+        <td><b>Responsable des équipes :</b> {{ contenu.responsable|default('') }}<br><b>Signature :</b>
+            {% if contenu.signature|default('') %}<br><img src="{{ contenu.signature }}" width="200" height="60" alt="Signature du responsable">{% else %}<br><br>{% endif %}</td></tr>
+</table>
+{% for equipe in contenu.equipes|default([]) %}
+    <h3>Équipe {{ loop.index }}{% if equipe.niveau %} — {{ equipe.niveau }}{% endif %}</h3>
+    <table cellpadding="4" border="1">
+        <thead><tr style="background-color:#eeeeee;"><th width="27%">Nom</th><th width="27%">Prénom</th><th width="24%">Licence</th><th width="22%">Date de naissance</th></tr></thead>
+        <tbody>
+        {% for joueur in equipe.joueurs %}
+            <tr><td>{{ joueur.nom }}</td><td>{{ joueur.prenom }}</td>
+                <td>{% if joueur.licence == 'licencie' %}Licencié{% elseif joueur.licence == 'non_licencie' %}Non licencié{% endif %}</td>
+                <td>{% if joueur.naissance %}{{ joueur.naissance|date('d/m/Y') }}{% endif %}</td></tr>
+        {% else %}
+            {% for i in 1..7 %}<tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>{% endfor %}
+        {% endfor %}
+        </tbody>
+    </table>
+{% endfor %}

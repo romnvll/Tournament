@@ -359,6 +359,21 @@
 
             </div>
         </form>
+        <div class="option-card mt-3">
+            <h6><i class="fas fa-file-lines"></i> Feuilles de match des coachs</h6>
+            <form action="gestionFeuillesMatch.php" method="post">
+                <input type="hidden" name="csrf" value="{{ feuilleCsrf }}">
+                <input type="hidden" name="idTournoi" value="{{ infotournoi.id }}">
+                <input type="hidden" name="action" value="option">
+                <input type="hidden" name="actif" value="{{ infotournoi.gestionFeuillesMatch|default(0) == 1 ? 0 : 1 }}">
+                <button class="btn btn-outline-primary btn-sm" type="submit">
+                    {{ infotournoi.gestionFeuillesMatch|default(0) == 1 ? 'Désactiver les feuilles de match' : 'Activer les feuilles de match' }}
+                </button>
+                {% if infotournoi.gestionFeuillesMatch|default(0) == 1 %}
+                    <a class="btn btn-brand btn-sm" href="gestionFeuillesMatch.php?idTournoi={{ infotournoi.id }}">Gérer les coachs et les feuilles</a>
+                {% endif %}
+            </form>
+        </div>
         {% endif %}
 
         {# ============================ ONGLET INFORMATIONS ============================ #}

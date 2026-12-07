@@ -22,6 +22,7 @@ Gestion des Participants
 
 -   **Inscription des participants** : Ajout de nouveaux clubs participants .
 -   **Gestion des équipes** : Création et gestion d'équipes pour les tournois .
+-   **Feuilles de match des coachs** : activez l'option dans la modification du tournoi, puis ajoutez des coachs pour les clubs participants. Chaque lien personnel donne accès à toutes les équipes et catégories du club. La feuille affiche les équipes inscrites et leur catégorie actuelle. Si une équipe change de catégorie, sa composition dans la nouvelle catégorie est vierge si elle n'y a pas déjà été remplie ; l'ancienne composition reste consultable par l'organisateur dans les archives. Les anciennes feuilles par catégorie restent également consultables en archive, sans attribution automatique de leurs joueurs aux équipes actuelles. Le lieu et le club organisateur sont préremplis et restent modifiables. Pour le Mini-Hand, le niveau est affiché d'après la catégorie. Le responsable peut dessiner sa signature ; elle apparaît dans le PDF et reste présente après modification. Il s'agit d'une signature manuscrite reproduite, sans certificat numérique. Les liens restent valides jusqu'à révocation ; désactiver l'option suspend les accès sans supprimer les feuilles.
 
 
 Gestion des rencontres
@@ -72,6 +73,8 @@ Comment utiliser
 ----------------
 
 ### Installation
+
+Pour les feuilles de match, appliquer une seule fois `migration_feuilles_match.sql`, puis `migration_feuilles_match_club.sql` aux installations existantes. La seconde migration conserve les anciennes feuilles et les coordonnées des coachs, mais révoque tous les anciens liens : l'organisateur doit envoyer de nouveaux liens donnant accès à toutes les catégories du club. Activer l'extension PHP GD et configurer la messagerie SMTP existante dans `config.php`. L'adresse des liens reprend l'URL courante : l'organisateur doit accéder à l'application en HTTPS pour envoyer les liens. HTTPS est également nécessaire pour les cookies des coachs. Les feuilles contiennent des données personnelles : limitez l'accès aux organisateurs et coachs autorisés et révoquez les liens lorsqu'ils ne sont plus nécessaires.
 
 Clonez le projet localement sur votre machine :
 

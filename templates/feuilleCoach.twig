@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="fr">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>Feuille de match</title>
+<style>
+body{font-family:sans-serif;max-width:1100px;margin:auto;padding:1rem} label{display:block;margin:.5rem 0} input,select{padding:.35rem;max-width:100%;box-sizing:border-box}
+table{border-collapse:collapse;width:100%} td,th{border:1px solid #ccc;padding:.25rem;text-align:left} td input,td select{width:100%}
+.scroll{overflow-x:auto} button{padding:.5rem;margin:.5rem 0} .error{color:#a00} .ok{color:#075}
+#signature{display:block;width:100%;max-width:600px;height:auto;border:1px solid #555;background:#fff;touch-action:none}
+</style></head>
+<body>
+<h1>Feuille de match du club</h1>
+<p>{{ feuille.tournoi }} — {{ feuille.club }} — {{ feuille.dateDebut|date('d/m/Y') }}</p>
+<p>Chaque équipe et sa catégorie proviennent des inscriptions du tournoi. Si une équipe change de catégorie, sa composition est vierge dans cette catégorie tant qu’elle n’y a pas été remplie.</p>
+{% if erreur %}<p role="alert" class="error">{{ erreur }}</p>{% endif %}
+{% if enregistre %}<p role="status" class="ok">Feuille enregistrée. Vous pouvez revenir la modifier avec votre lien.</p>{% endif %}
+<form method="post" id="formulaire">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="revision" value="{{ revision }}">
+    <label>Lieu <input name="lieu" maxlength="500" value="{{ contenu.lieu|default('') }}"></label>
+    <label>Organisateur <input name="organisateur" maxlength="500" value="{{ contenu.organisateur|default('') }}"></label>
+    <label>Numéro du club <input name="numero_club" maxlength="50" value="{{ contenu.numero_club|default('') }}"></label>
+    <label>Responsable des équipes (nom et prénom) <input name="responsable" maxlength="120" value="{{ contenu.responsable|default('') }}"></label>
+    <div id="equipes"></div>
+    {% if contenu.equipes is empty %}<p>Aucune équipe de ce club n’est actuellement engagée.</p>{% endif %}
+    <h2>Signature du responsable</h2>
+    <p>Dessinez votre signature avec le doigt, la souris ou un stylet. Elle sera conservée si la feuille est modifiée.</p>
+    <canvas id="signature" width="800" height="240" role="img" aria-label="Zone de signature manuscrite"></canvas>
+    <input type="hidden" name="signature" id="signatureValeur" value="{{ contenu.signature|default('') }}">
+    <button type="button" id="effacerSignature">Effacer la signature</button>
+    <p id="signatureErreur" class="error" role="alert" hidden>Impossible d'afficher la signature enregistrée. Effacez-la pour continuer.</p>
+    <input type="hidden" name="formulaire_complet" value="1">
+    <p><button type="submit" id="enregistrer" disabled>Enregistrer la feuille</button></p>
+</form>
+<noscript>JavaScript est nécessaire pour remplir cette feuille.</noscript>
+<script>
+const donnees = {{ contenu.equipes|default([])|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_HEX_APOS') b-or constant('JSON_HEX_QUOT'))|raw }};
+const equipes = document.getElementById('equipes');
+let prochainId = 0;
+function element(tag, text) { const el = document.createElement(tag); if (text) el.textContent = text; return el; }
+function champ(name, value, type, max) {
+    const input = element('input'); input.name = name; input.type = type || 'text'; input.value = value || '';
+    if (max) input.maxLength = max; return input;
+}
+function selection(name, value, options) {
+    const select = element('select'); select.name = name;
+    options.forEach(([val, label]) => { const opt = element('option', label); opt.value = val; select.appendChild(opt); });
+    select.value = value || ''; return select;
+}
+function ajouterEquipe(data) {
+    const id = prochainId++, bloc = element('section'), titre = element('h2', data.nom);
+    bloc.appendChild(titre);
+    bloc.appendChild(champ(`equipes[${id}][equipe_id]`, data.equipe_id, 'hidden'));
+    bloc.appendChild(champ(`equipes[${id}][categorie_id]`, data.categorie_id, 'hidden'));
+    bloc.appendChild(champ(`equipes[${id}][nom_equipe]`, data.nom, 'hidden'));
+    bloc.appendChild(champ(`equipes[${id}][nom_categorie]`, data.categorie, 'hidden'));
+    bloc.appendChild(element('p', 'Catégorie : ' + data.categorie_libelle + (data.categorie_mini ? ' — ' + data.niveau : '')));
+    if (!data.categorie_mini) {
+        const niveau = element('label', 'Niveau ');
+        niveau.appendChild(selection(`equipes[${id}][niveau]`, data.niveau, [['','Non renseigné'],['Débutants','Débutants'],['Confirmés','Confirmés']]));
+        bloc.appendChild(niveau);
+    }
+    const scroll = element('div'); scroll.className = 'scroll'; const table = element('table');
+    const head = element('tr');
+    ['Nom','Prénom','Licence','Date de naissance',''].forEach(x => head.appendChild(element('th', x)));
+    table.appendChild(head); const corps = element('tbody'); table.appendChild(corps); scroll.appendChild(table); bloc.appendChild(scroll);
+    let joueurId = 0;
+    function ajouterJoueur(joueur) {
+        if (corps.children.length >= 20) { alert('Maximum 20 joueurs par équipe.'); return; }
+        const n = `equipes[${id}][joueurs][${joueurId++}]`, tr = element('tr');
+        const champs = [champ(n+'[nom]', joueur.nom, 'text', 120), champ(n+'[prenom]', joueur.prenom, 'text', 120),
+            selection(n+'[licence]', joueur.licence, [['','Non renseigné'],['licencie','Licencié'],['non_licencie','Non licencié']]),
+            champ(n+'[naissance]', joueur.naissance, 'date')];
+        champs.forEach((c, i) => { c.setAttribute('aria-label', ['Nom','Prénom','Licence','Date de naissance'][i]); const td = element('td'); td.appendChild(c); tr.appendChild(td); });
+        const td = element('td'), del = element('button', 'Supprimer'); del.type = 'button'; del.onclick = () => tr.remove(); td.appendChild(del); tr.appendChild(td); corps.appendChild(tr);
+    }
+    (data.joueurs && data.joueurs.length ? data.joueurs : Array.from({length: 7}, () => ({}))).forEach(ajouterJoueur);
+    const ajouter = element('button', 'Ajouter un joueur'); ajouter.type = 'button'; ajouter.onclick = () => ajouterJoueur({}); bloc.appendChild(ajouter);
+    equipes.appendChild(bloc);
+}
+donnees.forEach(ajouterEquipe);
+document.getElementById('formulaire').addEventListener('submit', event => {
+    const form = event.currentTarget;
+    if (form.dataset.envoiEnCours === '1') {
+        event.preventDefault();
+        return;
+    }
+    const donneesEquipes = {};
+    for (const [nom, valeur] of new FormData(form)) {
+        const match = /^equipes\[(\d+)\](?:\[joueurs\]\[(\d+)\]\[(nom|prenom|licence|naissance)\]|\[(niveau|equipe_id|categorie_id|nom_equipe|nom_categorie)\])$/.exec(nom);
+        if (!match) {
+            if (nom.startsWith('equipes[')) {
+                event.preventDefault();
+                alert('Impossible de préparer les données des équipes. Vos modifications ne sont pas enregistrées.');
+                return;
+            }
+            continue;
+        }
+        const equipe = donneesEquipes[match[1]] || (donneesEquipes[match[1]] = {joueurs: {}});
+        if (match[2] !== undefined) {
+            const joueur = equipe.joueurs[match[2]] || (equipe.joueurs[match[2]] = {});
+            joueur[match[3]] = valeur;
+        } else {
+            equipe[match[4]] = valeur;
+        }
+    }
+    const json = JSON.stringify(donneesEquipes);
+    if (new Blob([json]).size > 4194304) {
+        event.preventDefault();
+        alert('La liste des équipes est trop volumineuse pour être enregistrée.');
+        return;
+    }
+    form.appendChild(champ('equipes_json', json, 'hidden'));
+    equipes.querySelectorAll('[name^="equipes["]').forEach(input => { input.disabled = true; });
+    form.dataset.envoiEnCours = '1';
+    document.getElementById('enregistrer').disabled = true;
+});
+const canvas = document.getElementById('signature');
+const contexte = canvas.getContext('2d');
+const signatureValeur = document.getElementById('signatureValeur');
+const enregistrer = document.getElementById('enregistrer');
+const signatureErreur = document.getElementById('signatureErreur');
+let dessinActif = false;
+let signaturePrete = !signatureValeur.value;
+contexte.lineWidth = 5;
+contexte.lineCap = 'round';
+contexte.lineJoin = 'round';
+contexte.strokeStyle = '#111';
+function point(event) {
+    const rect = canvas.getBoundingClientRect();
+    return [(event.clientX - rect.left) * canvas.width / rect.width, (event.clientY - rect.top) * canvas.height / rect.height];
+}
+canvas.addEventListener('pointerdown', event => {
+    if (!signaturePrete || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    event.preventDefault();
+    canvas.setPointerCapture(event.pointerId);
+    dessinActif = true;
+    const [x, y] = point(event);
+    contexte.beginPath(); contexte.moveTo(x, y); contexte.lineTo(x, y); contexte.stroke();
+});
+canvas.addEventListener('pointermove', event => {
+    if (!dessinActif) return;
+    const [x, y] = point(event);
+    contexte.lineTo(x, y); contexte.stroke();
+});
+function terminerSignature() {
+    if (!dessinActif) return;
+    dessinActif = false;
+    signatureValeur.value = canvas.toDataURL('image/png');
+}
+canvas.addEventListener('pointerup', terminerSignature);
+canvas.addEventListener('pointercancel', terminerSignature);
+document.getElementById('effacerSignature').onclick = () => {
+    contexte.clearRect(0, 0, canvas.width, canvas.height);
+    signatureValeur.value = '';
+    dessinActif = false;
+    signaturePrete = true;
+    signatureErreur.hidden = true;
+    enregistrer.disabled = false;
+};
+if (signatureValeur.value) {
+    const image = new Image();
+    const signatureInitiale = signatureValeur.value;
+    image.onload = () => {
+        if (signatureValeur.value !== signatureInitiale) return;
+        contexte.drawImage(image, 0, 0, canvas.width, canvas.height);
+        signaturePrete = true;
+        enregistrer.disabled = false;
+    };
+    image.onerror = () => { if (signatureValeur.value === signatureInitiale) signatureErreur.hidden = false; };
+    image.src = signatureInitiale;
+} else {
+    enregistrer.disabled = false;
+}
+</script>
+</body></html>
