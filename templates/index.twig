@@ -1084,46 +1084,57 @@
                 
 
                 <!-- Header Logo -->
-                {% if IdClub is not null or idIdPoules is not null or IdEquipe is not null %}
-                   <div class="card-modern organisateur-info">
-                 <div style="margin-top: 12px; text-align: center; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.25);">
-        <small style="color: rgba(255,255,255,0.85); font-size: 0.85em; display: inline-flex; align-items: center; gap: 6px;">
-            Conçu par
-            <img src="logos/Logo.png" 
-                alt="Brackito" 
-                style="height: 18px; vertical-align: middle; background: white; border-radius: 4px; padding: 2px 4px;">
-        </small>
-    </div>
-    <div class="organisateur-content">
-         <!-- Badge Brackito -->
-        <a href="index.php?id_tournoi={{ infoTournoiEnCours.id }}" 
-        style="text-decoration: none; color: inherit; display: block;">
+              {% if IdClub is not null or idIdPoules is not null or IdEquipe is not null %}
+<div class="card-modern organisateur-info">
+
+    {% if infoTournoiEnCours.nom_club %}
+        <div class="organisateur-content">
             <span class="organisateur-label">
                 <i class="fas fa-trophy"></i>
                 Tournoi organisé par
             </span>
             <div class="organisateur-club">
                 {% if infoTournoiEnCours.logo_club %}
-                    <img src="{{ infoTournoiEnCours.logo_club }}" 
-                        alt="{{ infoTournoiEnCours.nom_club }}" 
-                        loading="lazy" 
-                        class="organisateur-logo">
+                    <img src="{{ infoTournoiEnCours.logo_club }}"
+                         alt="{{ infoTournoiEnCours.nom_club }}"
+                         loading="lazy"
+                         class="organisateur-logo">
                 {% endif %}
                 <span class="organisateur-nom">{{ infoTournoiEnCours.nom_club|upper }}</span>
             </div>
-        </a>
+        </div>
+    {% endif %}
+
+    <div style="margin-top: 12px; text-align: center; padding-top: 12px;
+                border-top: {% if infoTournoiEnCours.nom_club %}1px{% else %}0px{% endif %} solid rgba(255,255,255,0.25);">
+        <small style="color: rgba(255,255,255,0.85); font-size: 0.85em; display: inline-flex; align-items: center; gap: 6px;">
+            Conçu par
+            <img src="logos/Logo.png"
+                 alt="Brackito"
+                 style="height: {% if infoTournoiEnCours.nom_club == '' %}32px{% else %}18px{% endif %}; vertical-align: middle; background: white; border-radius: 4px; padding: 2px 4px;">
+        </small>
     </div>
-    
-   
+
 </div>
-                {% endif %}
+{% endif %}
 
                 <!-- Club Selection -->
                 {% if idTournoi and visibility == 1 and (not IdClub and not affichageByTerrain) %}
 
-                    
+                     {% if infoTournoiEnCours.nom_club == "" %}
                         <div class="card-modern organisateur-info">
                             <div style="margin-top: 12px; text-align: center; padding-top: 12px; border-top: 0px solid rgba(255,255,255,0.25);">
+                            <small style="color: rgba(255,255,255,0.85); font-size: 0.85em; display: inline-flex; align-items: center; gap: 6px;">
+                                Conçu par
+                                <img src="logos/Logo.png" 
+                                    alt="Brackito" 
+                                    style="height: 32px; vertical-align: middle; background: white; border-radius: 4px; padding: 2px 4px;">
+                            </small>
+                        </div>
+                    
+                    {% else %}
+                        <div class="card-modern organisateur-info">
+                            <div style="margin-top: 12px; text-align: center; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.25);">
                             <small style="color: rgba(255,255,255,0.85); font-size: 0.85em; display: inline-flex; align-items: center; gap: 6px;">
                                 Conçu par
                                 <img src="logos/Logo.png" 
@@ -1132,7 +1143,9 @@
                             </small>
                         </div>
 
-
+                    {% endif %}
+                        
+                        
                             {% if infoTournoiEnCours.nom_club %}
                             <div class="organisateur-content">
                                 <span class="organisateur-label">

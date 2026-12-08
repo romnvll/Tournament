@@ -65,6 +65,25 @@ class ClubDAO {
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
+
+  public function afficherClubsPreferences(): array {
+    $stmt = $this->connexion->prepare("
+        SELECT 
+            c.*, 
+            tds.nom AS nom_type_sport
+        FROM 
+            Clubs c
+        LEFT JOIN 
+            TypeDeSport tds ON c.type_sport_id = tds.id
+        ORDER BY 
+            c.nom ASC
+        
+    ");
+    
+    $stmt->execute();
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
 public function compterClubs(): int {
     $stmt = $this->connexion->prepare("SELECT COUNT(*) FROM Clubs");
     $stmt->execute();

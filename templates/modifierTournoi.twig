@@ -359,8 +359,22 @@
 
             </div>
         </form>
+
+        
+
+
+{% set aUneEquipeMini = false %}
+{% for equipe in AfficherLesEquipes %}
+    {% if equipe.nom_categorie is defined and equipe.nom_categorie|lower starts with 'mini' %}
+        {% set aUneEquipeMini = true %}
+    {% endif %}
+{% endfor %}
+
+
+       {% if infotournoi.nom_type_sport == "Handball" and aUneEquipeMini %}
+
         <div class="option-card mt-3">
-            <h6><i class="fas fa-file-lines"></i> Feuilles de match des coachs</h6>
+            <h6><i class="fas fa-file-lines"></i> Feuilles de match des coachs pour les mini</h6>
             <form action="gestionFeuillesMatch.php" method="post">
                 <input type="hidden" name="csrf" value="{{ feuilleCsrf }}">
                 <input type="hidden" name="idTournoi" value="{{ infotournoi.id }}">
@@ -375,6 +389,10 @@
             </form>
         </div>
         {% endif %}
+
+
+        {% endif %}
+        
 
         {# ============================ ONGLET INFORMATIONS ============================ #}
         {% if currentTab == 'infos' %}

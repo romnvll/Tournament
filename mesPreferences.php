@@ -77,7 +77,7 @@ echo $template->render([
   'categories' => $categorie,
   'message' => $message,
   'idClub' => $userData['id'],
-  'listeClubs' => $club->afficherClubs(),
+  'listeClubs' => $club->afficherClubsPreferences(),
   'sponsors' => $sponsorDao->getSponsorsParClub($userData['id']),
   'idTournoi' => $_GET['id_tournoi'],
   'affichageSponsors' => isset($_GET['affichageSponsors']) && $_GET['affichageSponsors'] === 'true',
