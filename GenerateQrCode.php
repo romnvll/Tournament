@@ -5,6 +5,7 @@ require_once 'class/SponsorDAO.class.php';
 require_once 'Lang/lang.php';
 require_once 'class/clubDao.class.php';
 require_once 'class/utilisateurDao.class.php';
+require_once 'class/categorie.class.php';
 require_once 'vendor/autoload.php';
 
 use chillerlan\QRCode\{QRCode, QROptions};
@@ -340,9 +341,17 @@ $clubDao        = new ClubDAO();
 $sponsorDao     = new SponsorDAO();
 $tournoiDao     = new tournoiDao();
 $utilisateurDao = new UtilisateurDAO();
+$categorieDao    = new CategorieDao();
 
 $sponsors = $sponsorDao->getSponsorsActifParClub($userData['id']);
 $tournoi  = $tournoiDao->getTournoiById($idTournoi);
+$categories = $categorieDao->obtenirCategoriesDuTournoi($idTournoi);
+
+$nomsCategories = array_map(
+    fn($cat) => $cat['Nom_categorie'],
+    $categories
+);
+$categoriesAffichees = implode(' · ', $nomsCategories);
 
 $clubs      = $clubDao->clubsParticipatingInTournoi($idTournoi);
 $totalClubs = count($clubs);
@@ -354,6 +363,8 @@ $clubsRight = array_slice($clubs, $midpoint);
 $clubOrganisateur = $utilisateurDao->getClubFromIdUser($userData['id']);
 $logoClub         = $clubOrganisateur ? $clubOrganisateur['club_logo'] : null;
 $nomClub          = $clubOrganisateur ? $clubOrganisateur['club_nom'] : 'Brackito';
+
+
 
 
 /*
@@ -794,13 +805,19 @@ $tournoiNom    = htmlspecialchars($tournoi['nom']);
             <img src="logos/Logo.png" alt="Logo Brackito">
         </div>
 
-        <div class="entete-titre">
-            <h1><?= $tournoiNom ?></h1>
-            <span class="entete-date">
-                <i class="fas fa-calendar-day me-1"></i>
-                <?= $dateFormatted ?>
-            </span>
-        </div>
+           <div class="entete-titre">
+    <h1><?= $tournoiNom ?></h1>
+    <span class="entete-date">
+        <i class="fas fa-calendar-day me-1"></i>
+        <?= $dateFormatted ?>
+    </span>
+    <?php if (!empty($categoriesAffichees)) : ?>
+        <span class="entete-categories">
+            <i class="fas fa-layer-group me-1"></i>
+            <?= htmlspecialchars($categoriesAffichees) ?>
+        </span>
+    <?php endif; ?>
+</div>
 
         <div class="entete-organisateur">
             <div>

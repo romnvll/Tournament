@@ -537,6 +537,15 @@
                 display: block;
                 transition: transform 0.1s;
             }
+            .team-match-count {
+             font-size: 0.7rem;
+        font-weight: 700;
+        color: var(--bg-dark);
+        background: var(--bg-light);
+        padding: 2px 8px;
+        border-radius: 10px;
+        margin-top: 2px;
+    }
         }
 
         .team-logo {
@@ -608,6 +617,15 @@
             min-width: 45px;
             text-align: center;
         }
+        .team-match-count {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--bg-dark);
+    background: var(--bg-light);
+    padding: 2px 8px;
+    border-radius: 10px;
+    margin-top: 2px;
+}
 
         .score-win  { background: var(--success-color); }
         .score-lose { background: var(--danger-color); }
@@ -1693,6 +1711,11 @@
                                             <i class="fas fa-clipboard-user"></i>
                                         </div>
                                     {% endif %}
+                                    {% if equipe.equipe1_position is not null %}
+                                        <div class="team-match-count">
+                                         Match   {{ equipe.equipe1_position }}
+                                        </div>
+                                    {% endif %}
                                 </div>
 
                                 <!-- Center -->
@@ -1795,7 +1818,13 @@
                                             <i class="fas fa-clipboard-user"></i>
                                         </div>
                                     {% endif %}
-                                </div>
+
+                                    {% if equipe.equipe2_position is not null %}
+                                    <div class="team-match-count">
+                                       Match {{ equipe.equipe2_position }}
+                                    </div>
+                                {% endif %}
+                                                                </div>
                             </div>
 
                             <div class="match-details">
@@ -1900,8 +1929,6 @@
 
 
 
-
-
                 <!-- phases finales -->
                 {% if RencontreByCategoriePhaseFinale is not empty %}
                 <div class="card-modern" id="phase-finale">
@@ -1963,6 +1990,11 @@
                                                 <i class="fas fa-clipboard-user"></i>
                                             </div>
                                         {% endif %}
+                                       {% if equipe.equipe1_position is not null %}
+                                        <div class="team-match-count">
+                                           Match {{ equipe.equipe1_position }}
+                                        </div>
+                                    {% endif %}
                                     </div>
 
                                     <div class="match-center">
@@ -2038,7 +2070,12 @@
                                                 <i class="fas fa-clipboard-user"></i>
                                             </div>
                                         {% endif %}
-                                    </div>
+                                      {% if equipe.equipe1_position is not null %}
+                                        <div class="team-match-count">
+                                            Match {{ equipe.equipe1_position }}
+                                        </div>
+                                    {% endif %}
+                                                                        </div>
 
                                 </div>
 

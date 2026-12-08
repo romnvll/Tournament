@@ -35,6 +35,51 @@ function getVisiteurId(): string {
     return $id;
 }
 
+/**
+ * Enrichit une liste de rencontres (déjà triée chronologiquement, par
+ * créneau) avec la position de chaque équipe dans sa propre séquence
+ * de matchs : equipe1_position et equipe2_position valent "2/4" si
+ * c'est le 2e match sur 4 au total pour cette équipe, par exemple.
+ * Le statut terminé/non terminé n'entre pas en compte.
+ */
+function enrichirRencontresAvecPositions(?array $rencontres): array {
+    if (!$rencontres) {
+        return [];
+    }
+
+    // 1. Compte le nombre total de matchs par équipe
+    $totalParEquipe = [];
+    foreach ($rencontres as $m) {
+        foreach ([$m['equipe1_id'] ?? null, $m['equipe2_id'] ?? null] as $idEquipe) {
+            if ($idEquipe === null) {
+                continue;
+            }
+            $totalParEquipe[$idEquipe] = ($totalParEquipe[$idEquipe] ?? 0) + 1;
+        }
+    }
+
+    // 2. Attribue à chaque match la position courante de chaque équipe,
+    //    en suivant l'ordre chronologique de la liste reçue.
+    $positionCouranteParEquipe = [];
+
+    foreach ($rencontres as &$m) {
+        foreach (['equipe1_id' => 'equipe1_position', 'equipe2_id' => 'equipe2_position'] as $champId => $champPosition) {
+            $idEquipe = $m[$champId] ?? null;
+
+            if ($idEquipe === null) {
+                $m[$champPosition] = null;
+                continue;
+            }
+
+            $positionCouranteParEquipe[$idEquipe] = ($positionCouranteParEquipe[$idEquipe] ?? 0) + 1;
+            $m[$champPosition] = $positionCouranteParEquipe[$idEquipe] . '/' . $totalParEquipe[$idEquipe];
+        }
+    }
+    unset($m);
+
+    return $rencontres;
+}
+
 $loader = new \Twig\Loader\FilesystemLoader('templates');
 $twig = new \Twig\Environment($loader, [
   'cache' => __DIR__ . '/var/cache/twig',
@@ -347,6 +392,13 @@ if (isset ($_GET['idCategorie'])) {
     
 }
 
+/* ============================================================
+ * STATISTIQUES "MATCHS JOUÉS / TOTAL" PAR ÉQUIPE
+ * ============================================================
+ */
+$RencontreByPoule                = enrichirRencontresAvecPositions($RencontreByPoule ?? null);
+$RencontreByCategoriePhaseFinale = enrichirRencontresAvecPositions($RencontreByCategoriePhaseFinale ?? null);
+
 echo $template->render([
     'infoTournoiEnCours'=> $tournoiDao->getTournoiById($idTournoi),
     
@@ -387,7 +439,8 @@ echo $template->render([
       'nbMessagesNonLus' => $nbMessagesNonLus,
       'creneauEnCours' => $creneauEnCours,
       'creneauSuivant' => $creneauSuivant,
-      'idCategorie' => $idCategorie ?? null
+      'idCategorie' => $idCategorie ?? null,
+      
       
     
 //'ListeDesTournois' => $tournoiDao->afficherLesTournois(),
