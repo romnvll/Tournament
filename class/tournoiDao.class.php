@@ -163,15 +163,20 @@ public function gestionTempChangement(int $idTournoi, bool $gestionTempsChangeme
            SELECT
     t.*,
     tds.nom AS nom_type_sport,
-    COUNT(e.id) AS nombre_equipes
+    COUNT(e.id) AS nombre_equipes,
+    u.nom AS nom_utilisateur,
+    u.prenom AS prenom_utilisateur,
+    u.email AS email_utilisateur
 FROM
     Tournois t
 LEFT JOIN
     Equipes e ON t.id = e.tournoi_id
 LEFT JOIN
     TypeDeSport tds ON t.type_sport_id = tds.id
+LEFT JOIN
+    Utilisateurs u ON t.utilisateur_id = u.id
 GROUP BY
-    t.id;
+    t.id, u.id;
 
         ");
         

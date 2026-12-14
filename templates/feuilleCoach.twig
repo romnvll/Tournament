@@ -1,36 +1,295 @@
 <!doctype html>
 <html lang="fr">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer"><title>Feuille de match</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <style>
-body{font-family:sans-serif;max-width:1100px;margin:auto;padding:1rem} label{display:block;margin:.5rem 0} input,select{padding:.35rem;max-width:100%;box-sizing:border-box}
-table{border-collapse:collapse;width:100%} td,th{border:1px solid #ccc;padding:.25rem;text-align:left} td input,td select{width:100%}
-.scroll{overflow-x:auto} button{padding:.5rem;margin:.5rem 0} .error{color:#a00} .ok{color:#075}
-#signature{display:block;width:100%;max-width:600px;height:auto;border:1px solid #555;background:#fff;touch-action:none}
-</style></head>
+    :root {
+        --primary-color: #4f46e5;
+        --primary-hover: #4338ca;
+        --success-color: #10b981;
+        --warning-color: #f59e0b;
+        --danger-color: #ef4444;
+        --info-color: #06b6d4;
+        --bg-dark: #1f2937;
+        --bg-light: #f9fafb;
+        --shadow-sm: 0 2px 4px rgba(0,0,0,0.1);
+        --shadow-md: 0 4px 6px rgba(0,0,0,0.1);
+        --border-radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    body {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        margin: 0;
+        padding-bottom: 40px;
+        color: var(--bg-dark);
+    }
+    .page-wrap { max-width: 1000px; margin: 0 auto; padding: 24px 16px; }
+
+    .card-header-modern {
+        background: linear-gradient(135deg, var(--primary-color), var(--primary-hover));
+        color: white;
+        padding: 18px 22px;
+        border-radius: var(--border-radius);
+        margin-bottom: 10px;
+        font-size: 1.25rem;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        box-shadow: var(--shadow-md);
+    }
+    .card-header-modern i { font-size: 1.1rem; opacity: 0.9; }
+    .card-subtitle { color: rgba(255,255,255,0.92); font-size: 0.9rem; margin: 0 0 16px 2px; }
+
+    .card-modern {
+        background: white;
+        border-radius: var(--border-radius);
+        box-shadow: var(--shadow-md);
+        padding: 20px;
+        margin-bottom: 16px;
+    }
+
+    .section-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: var(--bg-dark);
+        margin: 0 0 14px 0;
+    }
+    .section-title .icon-circle {
+        width: 32px; height: 32px; border-radius: 50%;
+        background: var(--bg-light); color: var(--primary-color);
+        display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+
+    .intro-note {
+        background: var(--bg-light);
+        border-left: 4px solid var(--info-color);
+        border-radius: 10px;
+        padding: 12px 16px;
+        font-size: 0.88rem;
+        color: #4b5563;
+        display: flex; gap: 10px; align-items: flex-start;
+        margin-bottom: 16px;
+    }
+    .intro-note i { color: var(--info-color); margin-top: 2px; }
+
+    .alert-modern {
+        border-radius: 12px;
+        padding: 12px 16px;
+        display: flex; align-items: center; gap: 10px;
+        font-weight: 600;
+        margin-bottom: 16px;
+    }
+    .alert-modern.error { background: rgba(239,68,68,0.1); color: #b91c1c; }
+    .alert-modern.ok { background: rgba(16,185,129,0.1); color: #047857; }
+
+    .field-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0,1fr));
+        gap: 14px 18px;
+    }
+    @media (max-width: 640px) { .field-grid { grid-template-columns: 1fr; } }
+    .field-grid label {
+        display: block;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: #4b5563;
+        margin: 0;
+    }
+    .field-grid input {
+        width: 100%;
+        margin-top: 6px;
+        padding: 9px 12px;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        font-size: 0.92rem;
+        background: var(--bg-light);
+    }
+    .field-grid input:focus { outline: 2px solid var(--primary-color); outline-offset: 1px; background: white; }
+
+    .empty-state {
+        text-align: center;
+        color: #6b7280;
+        padding: 24px 12px;
+        font-size: 0.9rem;
+    }
+    .empty-state i { font-size: 1.6rem; display: block; margin-bottom: 8px; color: #c7cad1; }
+
+    /* Équipes générées en JS */
+    .equipe-card {
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        padding: 16px;
+        margin-bottom: 16px;
+        background: var(--bg-light);
+    }
+    .equipe-header {
+        display: flex; align-items: center; gap: 10px;
+        margin-bottom: 4px;
+    }
+    .equipe-header i { color: var(--primary-color); font-size: 1.1rem; }
+    .equipe-header h2 { margin: 0; font-size: 1.02rem; font-weight: 700; color: var(--bg-dark); }
+    .equipe-meta { margin: 0 0 10px 0; font-size: 0.85rem; color: #6b7280; }
+
+    .niveau-field { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 0.88rem; font-weight: 600; color: #4b5563; }
+    .niveau-field select {
+        padding: 6px 10px; border-radius: 8px; border: 1px solid #e5e7eb; font-size: 0.88rem; background: white;
+    }
+
+    .table-wrap { border-radius: 10px; }
+    table.player-table {
+        table-layout: fixed;
+        border-collapse: collapse;
+        width: 100%;
+        background: white;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+    /* Largeurs fixes en % : le tableau tient toujours dans l'écran, jamais de scroll horizontal */
+    table.player-table th:nth-child(1), table.player-table td:nth-child(1) { width: 34%; }
+    table.player-table th:nth-child(2), table.player-table td:nth-child(2) { width: 22%; }
+    table.player-table th:nth-child(3), table.player-table td:nth-child(3) { width: 26%; }
+    table.player-table th:nth-child(4), table.player-table td:nth-child(4) { width: 18%; text-align: center; }
+
+    table.player-table th {
+        background: var(--bg-dark); color: white; font-size: 0.74rem; font-weight: 600;
+        padding: 7px 6px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    table.player-table td { border-top: 1px solid #e5e7eb; padding: 5px 5px; vertical-align: middle; }
+    table.player-table td input, table.player-table td select {
+        width: 100%; box-sizing: border-box; padding: 6px 5px; border: 1px solid #e5e7eb; border-radius: 8px; font-size: 0.8rem;
+    }
+    .player-name-cell { flex-direction: column; gap: 5px; }
+
+    @media (max-width: 420px) {
+        table.player-table th { padding: 6px 4px; font-size: 0.66rem; }
+        table.player-table td { padding: 4px 4px; }
+        table.player-table td input, table.player-table td select { padding: 5px 4px; font-size: 0.74rem; }
+        .btn-chip.small { padding: 6px 7px; }
+    }
+
+    .btn-chip {
+        border: none; border-radius: 8px; padding: 7px 13px; font-size: 0.82rem; font-weight: 600;
+        display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+    }
+    .btn-chip.primary { background: var(--primary-color); color: white; }
+    .btn-chip.primary:hover { background: var(--primary-hover); }
+    .btn-chip.danger { background: rgba(239,68,68,0.1); color: var(--danger-color); }
+    .btn-chip.danger:hover { background: rgba(239,68,68,0.18); }
+    .btn-chip.muted { background: #eef0f2; color: #4b5563; }
+    .btn-chip.muted:hover { background: #e2e5e9; }
+    .btn-chip.small { padding: 5px 10px; font-size: 0.78rem; }
+
+    .add-joueur-btn { margin-top: 4px; }
+
+    #signature {
+        display: block; width: 100%; max-width: 700px; height: auto;
+        border: 1px solid #d1d5db; border-radius: 12px; background: #fff; touch-action: none;
+        box-shadow: var(--shadow-sm);
+    }
+    .signature-hint { font-size: 0.85rem; color: #6b7280; margin: 0 0 12px 0; }
+    #signatureErreur { margin-top: 10px; }
+
+    .btn-add {
+        background: linear-gradient(135deg, var(--primary-color), var(--primary-hover));
+        color: white; border: none; border-radius: 10px; font-weight: 700;
+        padding: 10px 22px; display: inline-flex; align-items: center; gap: 8px;
+        font-size: 0.95rem; cursor: pointer;
+    }
+    .btn-add:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-add:not(:disabled):hover { opacity: 0.95; }
+
+    .actions-row { margin-top: 18px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+</style>
+</head>
 <body>
-<h1>Feuille de match du club</h1>
-<p>{{ feuille.tournoi }} — {{ feuille.club }} — {{ feuille.dateDebut|date('d/m/Y') }}</p>
-<p>Chaque équipe et sa catégorie proviennent des inscriptions du tournoi. Si une équipe change de catégorie, sa composition est vierge dans cette catégorie tant qu’elle n’y a pas été remplie.</p>
-{% if erreur %}<p role="alert" class="error">{{ erreur }}</p>{% endif %}
-{% if enregistre %}<p role="status" class="ok">Feuille enregistrée. Vous pouvez revenir la modifier avec votre lien.</p>{% endif %}
-<form method="post" id="formulaire">
-    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="revision" value="{{ revision }}">
-    <label>Lieu <input name="lieu" maxlength="500" value="{{ contenu.lieu|default('') }}"></label>
-    <label>Organisateur <input name="organisateur" maxlength="500" value="{{ contenu.organisateur|default('') }}"></label>
-    <label>Numéro du club <input name="numero_club" maxlength="50" value="{{ contenu.numero_club|default('') }}"></label>
-    <label>Responsable des équipes (nom et prénom) <input name="responsable" maxlength="120" value="{{ contenu.responsable|default('') }}"></label>
-    <div id="equipes"></div>
-    {% if contenu.equipes is empty %}<p>Aucune équipe de ce club n’est actuellement engagée.</p>{% endif %}
-    <h2>Signature du responsable</h2>
-    <p>Dessinez votre signature avec le doigt, la souris ou un stylet. Elle sera conservée si la feuille est modifiée.</p>
-    <canvas id="signature" width="800" height="240" role="img" aria-label="Zone de signature manuscrite"></canvas>
-    <input type="hidden" name="signature" id="signatureValeur" value="{{ contenu.signature|default('') }}">
-    <button type="button" id="effacerSignature">Effacer la signature</button>
-    <p id="signatureErreur" class="error" role="alert" hidden>Impossible d'afficher la signature enregistrée. Effacez-la pour continuer.</p>
-    <input type="hidden" name="formulaire_complet" value="1">
-    <p><button type="submit" id="enregistrer" disabled>Enregistrer la feuille</button></p>
-</form>
+<div class="page-wrap">
+
+    <div class="card-header-modern">
+        <i class="fa-solid fa-file-signature"></i>
+        <span>Feuille de match du club</span>
+    </div>
+    <p class="card-subtitle">{{ feuille.tournoi }} — {{ feuille.club }} — {{ feuille.dateDebut|date('d/m/Y') }}</p>
+
+    <div class="intro-note">
+        <i class="fa-solid fa-circle-info"></i>
+        <span>Chaque équipe et sa catégorie proviennent des inscriptions du tournoi. Si une équipe change de catégorie, sa composition est vierge dans cette catégorie tant qu'elle n'y a pas été remplie.</span>
+    </div>
+
+    {% if erreur %}
+        <p role="alert" class="alert-modern error"><i class="fa-solid fa-circle-exclamation"></i> {{ erreur }}</p>
+    {% endif %}
+    {% if enregistre %}
+        <p role="status" class="alert-modern ok"><i class="fa-solid fa-circle-check"></i> Feuille enregistrée. Vous pouvez revenir la modifier avec votre lien.</p>
+    {% endif %}
+
+    <form method="post" id="formulaire">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="revision" value="{{ revision }}">
+
+        <div class="card-modern">
+            <div class="section-title">
+                <span class="icon-circle"><i class="fa-solid fa-clipboard-list"></i></span>
+                Informations générales
+            </div>
+            <div class="field-grid">
+                <label>Lieu
+                    <input name="lieu" maxlength="500" value="{{ contenu.lieu|default('') }}">
+                </label>
+                <label>Organisateur
+                    <input name="organisateur" maxlength="500" value="{{ contenu.organisateur|default('') }}">
+                </label>
+                <label>Numéro du club
+                    <input name="numero_club" maxlength="50" value="{{ contenu.numero_club|default('') }}">
+                </label>
+                <label>Responsable des équipes (nom et prénom)
+                    <input name="responsable" maxlength="120" value="{{ contenu.responsable|default('') }}">
+                </label>
+            </div>
+        </div>
+
+        <div class="card-modern">
+            <div class="section-title">
+                <span class="icon-circle"><i class="fa-solid fa-people-group"></i></span>
+                Équipes
+            </div>
+            <div id="equipes"></div>
+            {% if contenu.equipes is empty %}
+                <div class="empty-state">
+                    <i class="fa-regular fa-folder-open"></i>
+                    Aucune équipe de ce club n'est actuellement engagée.
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="card-modern">
+            <div class="section-title">
+                <span class="icon-circle"><i class="fa-solid fa-signature"></i></span>
+                Signature du responsable
+            </div>
+            <p class="signature-hint">Dessinez votre signature avec le doigt, la souris ou un stylet. Elle sera conservée si la feuille est modifiée.</p>
+            <canvas id="signature" width="800" height="240" role="img" aria-label="Zone de signature manuscrite"></canvas>
+            <input type="hidden" name="signature" id="signatureValeur" value="{{ contenu.signature|default('') }}">
+            <div class="actions-row">
+                <button type="button" id="effacerSignature" class="btn-chip muted"><i class="fa-solid fa-eraser"></i> Effacer la signature</button>
+            </div>
+            <p id="signatureErreur" class="alert-modern error" role="alert" hidden><i class="fa-solid fa-triangle-exclamation"></i> Impossible d'afficher la signature enregistrée. Effacez-la pour continuer.</p>
+        </div>
+
+        <input type="hidden" name="formulaire_complet" value="1">
+        <div class="actions-row">
+            <button type="submit" id="enregistrer" class="btn-add" disabled><i class="fa-solid fa-floppy-disk"></i> Enregistrer la feuille</button>
+        </div>
+    </form>
+</div>
+
 <noscript>JavaScript est nécessaire pour remplir cette feuille.</noscript>
 <script>
 const donnees = {{ contenu.equipes|default([])|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_HEX_APOS') b-or constant('JSON_HEX_QUOT'))|raw }};
@@ -47,34 +306,60 @@ function selection(name, value, options) {
     select.value = value || ''; return select;
 }
 function ajouterEquipe(data) {
-    const id = prochainId++, bloc = element('section'), titre = element('h2', data.nom);
-    bloc.appendChild(titre);
+    const id = prochainId++, bloc = element('section');
+    bloc.className = 'equipe-card';
+
+    const header = element('div'); header.className = 'equipe-header';
+    const icone = element('i'); icone.className = 'fa-solid fa-shirt'; icone.setAttribute('aria-hidden', 'true');
+    const titre = element('h2', data.nom);
+    header.appendChild(icone); header.appendChild(titre);
+    bloc.appendChild(header);
+
     bloc.appendChild(champ(`equipes[${id}][equipe_id]`, data.equipe_id, 'hidden'));
     bloc.appendChild(champ(`equipes[${id}][categorie_id]`, data.categorie_id, 'hidden'));
     bloc.appendChild(champ(`equipes[${id}][nom_equipe]`, data.nom, 'hidden'));
     bloc.appendChild(champ(`equipes[${id}][nom_categorie]`, data.categorie, 'hidden'));
-    bloc.appendChild(element('p', 'Catégorie : ' + data.categorie_libelle + (data.categorie_mini ? ' — ' + data.niveau : '')));
+
+    const meta = element('p', 'Catégorie : ' + data.categorie_libelle + (data.categorie_mini ? ' — ' + data.niveau : ''));
+    meta.className = 'equipe-meta';
+    bloc.appendChild(meta);
+
     if (!data.categorie_mini) {
         const niveau = element('label', 'Niveau ');
+        niveau.className = 'niveau-field';
         niveau.appendChild(selection(`equipes[${id}][niveau]`, data.niveau, [['','Non renseigné'],['Débutants','Débutants'],['Confirmés','Confirmés']]));
         bloc.appendChild(niveau);
     }
-    const scroll = element('div'); scroll.className = 'scroll'; const table = element('table');
-    const head = element('tr');
-    ['Nom','Prénom','Licence','Date de naissance',''].forEach(x => head.appendChild(element('th', x)));
+    const scroll = element('div'); scroll.className = 'scroll table-wrap'; const table = element('table'); table.className = 'player-table';
+    const head = element('tr'); head.className = 'player-table-head';
+    ['Joueur','Licence','Né(e) le',''].forEach(x => head.appendChild(element('th', x)));
     table.appendChild(head); const corps = element('tbody'); table.appendChild(corps); scroll.appendChild(table); bloc.appendChild(scroll);
     let joueurId = 0;
     function ajouterJoueur(joueur) {
         if (corps.children.length >= 20) { alert('Maximum 20 joueurs par équipe.'); return; }
         const n = `equipes[${id}][joueurs][${joueurId++}]`, tr = element('tr');
-        const champs = [champ(n+'[nom]', joueur.nom, 'text', 120), champ(n+'[prenom]', joueur.prenom, 'text', 120),
-            selection(n+'[licence]', joueur.licence, [['','Non renseigné'],['licencie','Licencié'],['non_licencie','Non licencié']]),
-            champ(n+'[naissance]', joueur.naissance, 'date')];
-        champs.forEach((c, i) => { c.setAttribute('aria-label', ['Nom','Prénom','Licence','Date de naissance'][i]); const td = element('td'); td.appendChild(c); tr.appendChild(td); });
-        const td = element('td'), del = element('button', 'Supprimer'); del.type = 'button'; del.onclick = () => tr.remove(); td.appendChild(del); tr.appendChild(td); corps.appendChild(tr);
+
+        const nomInput = champ(n+'[nom]', joueur.nom, 'text', 120); nomInput.placeholder = 'Nom'; nomInput.setAttribute('aria-label', 'Nom');
+        const prenomInput = champ(n+'[prenom]', joueur.prenom, 'text', 120); prenomInput.placeholder = 'Prénom'; prenomInput.setAttribute('aria-label', 'Prénom');
+        const tdJoueur = element('td'); tdJoueur.className = 'player-name-cell';
+        tdJoueur.appendChild(nomInput); tdJoueur.appendChild(prenomInput);
+        tr.appendChild(tdJoueur);
+
+        const licenceSelect = selection(n+'[licence]', joueur.licence, [['','Non renseigné'],['licencie','Licencié'],['non_licencie','Non licencié']]);
+        licenceSelect.setAttribute('aria-label', 'Licence');
+        const tdLicence = element('td'); tdLicence.appendChild(licenceSelect);
+        tr.appendChild(tdLicence);
+
+        const naissanceInput = champ(n+'[naissance]', joueur.naissance, 'date'); naissanceInput.setAttribute('aria-label', 'Date de naissance');
+        const tdNaissance = element('td'); tdNaissance.appendChild(naissanceInput);
+        tr.appendChild(tdNaissance);
+
+        const tdAction = element('td'), del = element('button'); del.type = 'button'; del.className = 'btn-chip danger small'; del.setAttribute('aria-label', 'Supprimer ce joueur'); del.innerHTML = '<i class="fa-solid fa-trash" aria-hidden="true"></i>'; del.onclick = () => tr.remove(); tdAction.appendChild(del);
+        tr.appendChild(tdAction);
+        corps.appendChild(tr);
     }
     (data.joueurs && data.joueurs.length ? data.joueurs : Array.from({length: 7}, () => ({}))).forEach(ajouterJoueur);
-    const ajouter = element('button', 'Ajouter un joueur'); ajouter.type = 'button'; ajouter.onclick = () => ajouterJoueur({}); bloc.appendChild(ajouter);
+    const ajouter = element('button', null); ajouter.type = 'button'; ajouter.className = 'btn-chip primary add-joueur-btn'; ajouter.innerHTML = '<i class="fa-solid fa-plus" aria-hidden="true"></i> Ajouter un joueur'; ajouter.onclick = () => ajouterJoueur({}); bloc.appendChild(ajouter);
     equipes.appendChild(bloc);
 }
 donnees.forEach(ajouterEquipe);

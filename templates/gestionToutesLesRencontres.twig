@@ -526,28 +526,145 @@
 			.table-wrapper::-webkit-scrollbar-thumb:hover {
 				background: var(--primary-hover);
 			}
+@page {
+    size: landscape;
+    margin: 6mm;
+}
 
-			/* Impression */
-			@media print {
-				body {
-					margin: 0;
-					padding: 0;
-					background: white;
-				}
-				.no-print {
-					display: none !important;
-				}
-				.main-container {
-					box-shadow: none;
-					margin: 0;
-				}
-				.table-wrapper {
-					overflow: visible;
-				}
-				.modern-table {
-					min-width: auto;
-				}
-			}
+@media print {
+	*, *::before, *::after {
+        box-sizing: border-box !important;
+    }
+    html, body {
+        margin: 0;
+        padding: 0;
+        background: white;
+        width: 100%;
+        height: auto;
+        font-size: 8px;
+    }
+    .no-print {
+        display: none !important;
+    }
+    .main-container {
+        box-shadow: none;
+        margin: 0;
+        padding: 0;
+        width: 100%;
+    }
+    .progress-container {
+        display: none !important; /* inutile sur papier */
+    }
+
+    .table-wrapper {
+        overflow: visible;
+        width: 100%;
+    }
+    .modern-table-container {
+        box-shadow: none;
+        width: 100%;
+    }
+    .modern-table {
+        min-width: 0;
+        width: 100%;
+        table-layout: fixed;
+        border-collapse: collapse;
+    }
+    .modern-table thead th {
+        padding: 3px 2px;
+        font-size: 8px;
+        position: static;
+    }
+    /* Colonne créneau plus étroite pour laisser plus de place aux terrains */
+    .modern-table thead th:first-child,
+    .timeslot-cell {
+        width: 60px !important;
+        min-width: 0;
+        position: static;
+        font-size: 8px;
+        padding: 3px 2px;
+    }
+    .modern-table tbody td {
+        padding: 2px;
+        vertical-align: top;
+    }
+
+    /* Carte de match : on vire tout le superflu */
+    .match-card {
+        min-width: 0;
+        box-shadow: none;
+        border: 1px solid #999;
+        padding: 3px;
+        margin: 0;
+        page-break-inside: avoid;
+    }
+    .match-card:hover {
+        transform: none;
+    }
+
+    /* On masque les infos redondantes avec l'en-tête de colonne et le contexte */
+    .match-card .text-muted.d-block,     /* club de l'arbitre */
+    .match-card small.text-muted {       /* "Terrain X" répété dans la carte */
+        display: none !important;
+    }
+
+    .match-header {
+        font-size: 7px;
+        padding: 2px;
+        margin-bottom: 3px;
+        line-height: 1.2;
+    }
+    .match-status {
+        font-size: 7px;
+        padding: 2px;
+        margin-bottom: 3px;
+    }
+
+    /* Les scores en texte brut, pas en champ de saisie */
+    .score-inputs {
+        margin-top: 4px;
+        gap: 4px;
+    }
+    .score-input {
+        width: 22px;
+        padding: 1px;
+        font-size: 9px;
+        border: 1px solid #ccc;
+        -webkit-appearance: none;
+        -moz-appearance: textfield;
+    }
+    .score-input::-webkit-inner-spin-button,
+    .score-input::-webkit-outer-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+
+    /* Bande de changement très réduite */
+    .changement-row {
+        height: auto;
+    }
+    .changement-row td {
+        padding: 2px 4px !important;
+    }
+    .changement-cell {
+        font-size: 7px;
+        padding: 2px;
+        gap: 3px;
+    }
+    .changement-input {
+        width: 30px;
+        padding: 1px 2px;
+        font-size: 7px;
+    }
+
+    tbody tr {
+        page-break-inside: avoid;
+    }
+    .modern-progress-bar::after,
+    .modern-table tbody tr {
+        animation: none !important;
+    }
+}
 
 			/* Responsive */
 			@media (max-width: 768px) {

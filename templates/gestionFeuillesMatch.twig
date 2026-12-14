@@ -1,59 +1,381 @@
 <!doctype html>
 <html lang="fr">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Feuilles de match</title>
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet"></head>
-<body><main class="container py-4">
-    <a href="modifierTournoi.php?idTournoi={{ tournoi.id }}">← Retour au tournoi</a>
-    <h1 class="my-3">Feuilles de match — {{ tournoi.nom }}</h1>
-    {% if erreur %}<div class="alert alert-danger" role="alert">{{ erreur }}</div>
-    {% elseif status == 'envoye' %}<div class="alert alert-success">Lien envoyé. Le précédent lien de ce coach est révoqué.</div>
-    {% elseif status == 'ok' %}<div class="alert alert-success">Modification enregistrée.</div>{% endif %}
-    <p>Une feuille est partagée par tous les coachs autorisés d’un club : chaque lien donne accès aux équipes de toutes ses catégories. Les liens restent valides jusqu’à révocation ou désactivation de l’option.</p>
-    <h2>Ajouter un coach</h2>
-    {% if choix is empty %}<p>Ajoutez d’abord une équipe au tournoi pour choisir son club.</p>
-    {% else %}
-    <form method="post" class="row g-2 mb-4">
-        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="idTournoi" value="{{ tournoi.id }}">
-        <input type="hidden" name="action" value="ajouter">
-        <div class="col-md-3"><label for="nom">Nom du coach</label><input id="nom" name="nom" class="form-control" maxlength="120" required></div>
-        <div class="col-md-3"><label for="email">Email</label><input id="email" name="email" type="email" class="form-control" maxlength="254" required></div>
-        <div class="col-md-4"><label for="choix">Club</label>
-            <select id="choix" name="club" class="form-select" required>
-                {% for item in choix %}<option value="{{ item.club_id }}">{{ item.club }}</option>{% endfor %}
-            </select>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Feuilles de match — {{ tournoi.nom }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #4f46e5;
+            --primary-hover: #4338ca;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+            --info-color: #06b6d4;
+            --bg-dark: #1f2937;
+            --bg-light: #f9fafb;
+            --shadow-sm: 0 2px 4px rgba(0,0,0,0.1);
+            --shadow-md: 0 4px 6px rgba(0,0,0,0.1);
+            --border-radius: 16px;
+        }
+        * { box-sizing: border-box; }
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding-bottom: 40px;
+        }
+        .page-wrap { max-width: 920px; margin: 0 auto; padding: 24px 16px; }
+
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: rgba(255,255,255,0.9);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin-bottom: 14px;
+        }
+        .back-link:hover { color: #fff; }
+
+        .card-header-modern {
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-hover));
+            color: white;
+            padding: 18px 22px;
+            border-radius: var(--border-radius);
+            margin-bottom: 16px;
+            font-size: 1.25rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: var(--shadow-md);
+        }
+        .card-header-modern i { font-size: 1.1rem; opacity: 0.9; }
+
+        .card-modern {
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-md);
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+
+        .section-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--bg-dark);
+            margin-bottom: 14px;
+        }
+        .section-title .icon-circle {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: var(--bg-light);
+            color: var(--primary-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .intro-note {
+            background: var(--bg-light);
+            border-left: 4px solid var(--info-color);
+            border-radius: 10px;
+            padding: 12px 16px;
+            font-size: 0.88rem;
+            color: #4b5563;
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+            margin-bottom: 20px;
+        }
+        .intro-note i { color: var(--info-color); margin-top: 2px; }
+
+        .club-card {
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 14px;
+            background: var(--bg-light);
+        }
+        .club-card:last-child { margin-bottom: 0; }
+
+        .club-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .club-name {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+            color: var(--bg-dark);
+            font-size: 1.02rem;
+        }
+        .club-name i { color: var(--primary-color); }
+
+        .status-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            padding: 3px 10px;
+            border-radius: 999px;
+        }
+        .status-chip.filled { background: rgba(16,185,129,0.12); color: #047857; }
+        .status-chip.empty  { background: rgba(107,114,128,0.12); color: #4b5563; }
+
+        .pdf-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .pill-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-decoration: none;
+            border-radius: 999px;
+            padding: 6px 12px;
+            background: var(--bg-dark);
+            color: white;
+            transition: transform 0.1s;
+        }
+        .pill-link:hover { color: white; transform: translateY(-1px); }
+        .pill-link.light { background: white; color: var(--bg-dark); border: 1px solid #e5e7eb; }
+
+        .coach-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 0;
+            border-top: 1px solid #e5e7eb;
+        }
+        .coach-row:first-of-type { border-top: 1px dashed #e5e7eb; margin-top: 4px; }
+
+        .coach-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            background: linear-gradient(135deg, rgba(59,130,246,0.08), rgba(99,102,241,0.08));
+            border-radius: 15px;
+            font-size: 0.82rem;
+            color: #374151;
+            border: 1px solid rgba(59,130,246,0.18);
+        }
+        .coach-tag i { color: #3b82f6; }
+
+        .coach-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+        .coach-actions form { margin: 0; }
+        .btn-chip {
+            border: none;
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+        }
+        .btn-chip.primary { background: var(--primary-color); color: white; }
+        .btn-chip.primary:hover { background: var(--primary-hover); }
+        .btn-chip.danger  { background: rgba(239,68,68,0.1); color: var(--danger-color); }
+        .btn-chip.danger:hover { background: rgba(239,68,68,0.18); }
+        .btn-chip.muted   { background: #eef0f2; color: #4b5563; }
+        .btn-chip.muted:hover { background: #e2e5e9; }
+
+        .empty-state {
+            text-align: center;
+            color: #6b7280;
+            padding: 24px 12px;
+            font-size: 0.9rem;
+        }
+        .empty-state i { font-size: 1.6rem; display: block; margin-bottom: 8px; color: #c7cad1; }
+
+        .alert-modern {
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 600;
+        }
+
+        form.add-coach-form label { font-size: 0.82rem; font-weight: 600; color: #4b5563; margin-bottom: 4px; display: block; }
+        form.add-coach-form .form-control,
+        form.add-coach-form .form-select { border-radius: 10px; }
+        .btn-add {
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-hover));
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-weight: 700;
+            padding: 8px 18px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-add:hover { color: white; opacity: 0.95; }
+    </style>
+</head>
+<body>
+<div class="page-wrap">
+
+    <a class="back-link" href="modifierTournoi.php?idTournoi={{ tournoi.id }}">
+        <i class="fa-solid fa-arrow-left"></i> Retour au tournoi
+    </a>
+
+    <div class="card-header-modern">
+        <i class="fa-solid fa-file-signature"></i>
+        <span>Feuilles de match — {{ tournoi.nom }}</span>
+    </div>
+
+    {% if erreur %}
+        <div class="alert alert-danger alert-modern" role="alert">
+            <i class="fa-solid fa-circle-exclamation"></i> {{ erreur }}
         </div>
-        <div class="col-md-2 align-self-end"><button class="btn btn-primary">Ajouter</button></div>
-    </form>
+    {% elseif status == 'envoye' %}
+        <div class="alert alert-success alert-modern">
+            <i class="fa-solid fa-circle-check"></i> Lien envoyé. Le précédent lien de ce coach est révoqué.
+        </div>
+    {% elseif status == 'ok' %}
+        <div class="alert alert-success alert-modern">
+            <i class="fa-solid fa-circle-check"></i> Modification enregistrée.
+        </div>
     {% endif %}
-    <h2>Feuilles et accès</h2>
-    {% for feuille in feuilles %}
-        <section class="card mb-3"><div class="card-body">
-            <h3 class="h5">{{ feuille.club }}</h3>
-            <p>{% if feuille.modifie_le %}Modifiée le {{ feuille.modifie_le|date('d/m/Y H:i') }}{% else %}Pas encore remplie{% endif %}
-                — <a href="feuilleClubPDF.php?idTournoi={{ tournoi.id }}&amp;feuille={{ feuille.id }}">Voir / télécharger le PDF</a>
-                — <a href="feuilleClubPDF.php?idTournoi={{ tournoi.id }}&amp;feuille={{ feuille.id }}&amp;archives=1">Anciennes compositions du club</a></p>
-            {% for coach in coachs if coach.feuille_id == feuille.id %}
-                <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
-                    <span>{{ coach.nom }} — {{ coach.email }} ({{ coach.actif ? 'lien actif' : 'aucun lien actif' }})</span>
-                    <form method="post">
-                        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="idTournoi" value="{{ tournoi.id }}">
-                        <input type="hidden" name="coach" value="{{ coach.id }}"><input type="hidden" name="action" value="envoyer">
-                        <button class="btn btn-sm btn-outline-primary">{{ coach.actif ? 'Renvoyer un nouveau lien' : 'Envoyer un lien sécurisé' }}</button>
-                    </form>
-                    {% if coach.actif %}<form method="post">
-                        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="idTournoi" value="{{ tournoi.id }}">
-                        <input type="hidden" name="coach" value="{{ coach.id }}"><input type="hidden" name="action" value="revoquer">
-                        <button class="btn btn-sm btn-outline-danger">Révoquer le lien</button>
-                    </form>{% endif %}
-                    <form method="post" onsubmit="return confirm('Supprimer ce coach et révoquer son accès ? La feuille sera conservée.');">
-                        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="idTournoi" value="{{ tournoi.id }}">
-                        <input type="hidden" name="coach" value="{{ coach.id }}"><input type="hidden" name="action" value="supprimer">
-                        <button class="btn btn-sm btn-outline-danger">Supprimer le coach</button>
-                    </form>
+
+    <div class="intro-note">
+        <i class="fa-solid fa-circle-info"></i>
+        <span>Une feuille est partagée par tous les coachs autorisés d'un club : chaque lien donne accès aux équipes de toutes ses catégories. Les liens restent valides jusqu'à révocation ou désactivation de l'option.</span>
+    </div>
+
+    <div class="card-modern">
+        <div class="section-title">
+            <span class="icon-circle"><i class="fa-solid fa-user-plus"></i></span>
+            Ajouter un coach
+        </div>
+
+        {% if choix is empty %}
+            <p class="text-muted mb-0">Ajoutez d'abord une équipe au tournoi pour choisir son club.</p>
+        {% else %}
+            <form method="post" class="row g-3 add-coach-form">
+                <input type="hidden" name="csrf" value="{{ csrf }}">
+                <input type="hidden" name="idTournoi" value="{{ tournoi.id }}">
+                <input type="hidden" name="action" value="ajouter">
+                <div class="col-md-3">
+                    <label for="nom">Nom du coach</label>
+                    <input id="nom" name="nom" class="form-control" maxlength="120" required>
                 </div>
-            {% endfor %}
-        </div></section>
-    {% else %}<p>Aucune feuille pour le moment.</p>{% endfor %}
-    
-</main></body></html>
+                <div class="col-md-3">
+                    <label for="email">Email</label>
+                    <input id="email" name="email" type="email" class="form-control" maxlength="254" required>
+                </div>
+                <div class="col-md-4">
+                    <label for="choix">Club</label>
+                    <select id="choix" name="club" class="form-select" required>
+                        {% for item in choix %}
+                            <option value="{{ item.club_id }}">{{ item.club }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button class="btn-add w-100"><i class="fa-solid fa-plus"></i> Ajouter</button>
+                </div>
+            </form>
+        {% endif %}
+    </div>
+
+    <div class="card-modern">
+        <div class="section-title">
+            <span class="icon-circle"><i class="fa-solid fa-shield-halved"></i></span>
+            Feuilles et accès
+        </div>
+
+        {% for feuille in feuilles %}
+            <div class="club-card">
+                <div class="club-header">
+                    <div class="club-name"><i class="fa-solid fa-shield-halved"></i> {{ feuille.club }}</div>
+                    {% if feuille.modifie_le %}
+                        <span class="status-chip filled"><i class="fa-solid fa-pen"></i> Modifiée le {{ feuille.modifie_le|date('d/m/Y H:i') }}</span>
+                    {% else %}
+                        <span class="status-chip empty"><i class="fa-regular fa-clock"></i> Pas encore remplie</span>
+                    {% endif %}
+                </div>
+
+                <div class="pdf-links">
+                    <a class="pill-link" href="feuilleClubPDF.php?idTournoi={{ tournoi.id }}&amp;feuille={{ feuille.id }}">
+                        <i class="fa-solid fa-file-pdf"></i> Voir / télécharger le PDF
+                    </a>
+                    <a class="pill-link light" href="feuilleClubPDF.php?idTournoi={{ tournoi.id }}&amp;feuille={{ feuille.id }}&amp;archives=1">
+                        <i class="fa-solid fa-clock-rotate-left"></i> Anciennes compositions du club
+                    </a>
+                </div>
+
+                {% for coach in coachs if coach.feuille_id == feuille.id %}
+                    <div class="coach-row">
+                        <span class="coach-tag"><i class="fa-solid fa-user"></i> {{ coach.nom }} — {{ coach.email }}</span>
+                        {% if coach.actif %}
+                            <span class="status-chip filled"><i class="fa-solid fa-link"></i> lien actif</span>
+                        {% else %}
+                            <span class="status-chip empty"><i class="fa-solid fa-link-slash"></i> aucun lien actif</span>
+                        {% endif %}
+                        <div class="coach-actions">
+                            <form method="post">
+                                <input type="hidden" name="csrf" value="{{ csrf }}">
+                                <input type="hidden" name="idTournoi" value="{{ tournoi.id }}">
+                                <input type="hidden" name="coach" value="{{ coach.id }}">
+                                <input type="hidden" name="action" value="envoyer">
+                                <button class="btn-chip primary">
+                                    <i class="fa-solid fa-paper-plane"></i> {{ coach.actif ? 'Renvoyer un nouveau lien' : 'Envoyer un lien sécurisé' }}
+                                </button>
+                            </form>
+                            {% if coach.actif %}
+                                <form method="post">
+                                    <input type="hidden" name="csrf" value="{{ csrf }}">
+                                    <input type="hidden" name="idTournoi" value="{{ tournoi.id }}">
+                                    <input type="hidden" name="coach" value="{{ coach.id }}">
+                                    <input type="hidden" name="action" value="revoquer">
+                                    <button class="btn-chip danger"><i class="fa-solid fa-ban"></i> Révoquer le lien</button>
+                                </form>
+                            {% endif %}
+                            <form method="post" onsubmit="return confirm('Supprimer ce coach et révoquer son accès ? La feuille sera conservée.');">
+                                <input type="hidden" name="csrf" value="{{ csrf }}">
+                                <input type="hidden" name="idTournoi" value="{{ tournoi.id }}">
+                                <input type="hidden" name="coach" value="{{ coach.id }}">
+                                <input type="hidden" name="action" value="supprimer">
+                                <button class="btn-chip muted"><i class="fa-solid fa-trash"></i> Supprimer le coach</button>
+                            </form>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <i class="fa-regular fa-folder-open"></i>
+                Aucune feuille pour le moment.
+            </div>
+        {% endfor %}
+    </div>
+
+</div>
+</body>
+</html>
