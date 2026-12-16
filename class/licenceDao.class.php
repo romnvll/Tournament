@@ -191,10 +191,17 @@ public function updateLicenceForUser(int $utilisateurId, int $licenceTypeId, int
 
 public function retrograderLicencesExpirees(): int
 {
+
+
+
+
     // 1. Récupérer l'ID de la licence gratuite
-    $stmt = $this->connexion->prepare("SELECT id FROM LicenceType WHERE nom = 'Gratuite' LIMIT 1");
+    $stmt = $this->connexion->prepare("SELECT id FROM LicenceType WHERE prix = '0.00' LIMIT 1");
     $stmt->execute();
     $idGratuite = $stmt->fetchColumn();
+
+
+
 
     if (!$idGratuite) {
         throw new Exception("Licence gratuite non trouvée dans la table LicenceType.");
